@@ -1,0 +1,28 @@
+[package]
+name = "dbrestore"
+version = "0.1.0"
+description = "Restauração segura de bancos de dados"
+authors = ["DBRestore Contributors"]
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "dbrestore_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-store = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "rt-multi-thread", "macros"] }
+tokio-postgres = "0.7"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+flate2 = "1"

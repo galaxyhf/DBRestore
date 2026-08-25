@@ -1,0 +1,29 @@
+import { useEffect, useState } from "react";
+import { AlertTriangle, Check, LoaderCircle, Plus, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { expectedRole } from "@/lib/utils";
+import { databaseNameSchema } from "../schemas/connection";
+import { postgresService } from "../services/postgres";
+import type { DatabaseInfo, PostgresConnection } from "../types";
+
+export function DatabaseSelector({ connection, locked, value, onChange }: { connection: PostgresConnection | null; locked: boolean; value: DatabaseInfo | null; onChange: (value: DatabaseInfo | null) => void }) {
+  const [databases, setDatabases] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [databaseName, setDatabaseName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const load = async () => { if (!connection) return; setLoading(true); try { setDatabases(await postgresService.listDatabases(connection)); } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível listar as databases."); } finally { setLoading(false); } };
+  useEffect(() => { void load(); }, [connection]); // eslint-disable-line react-hooks/exhaustive-deps
+  const selectDatabase = async (name: string) => { if (!connection || !name) return onChange(null); setLoading(true); try { onChange(await postgresService.inspectDatabase(connection, name)); } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível validar a database."); } finally { setLoading(false); } };
+  const createDatabase = async () => { if (!connection) return; const parsed = databaseNameSchema.safeParse(databaseName); if (!parsed.success) return toast.error(parsed.error.issues[0]?.message || "Nome inválido."); setCreating(true); try { const info = await postgresService.createDatabase(connection, parsed.data); await load(); onChange(info); setCreateOpen(false); setDatabaseName(""); toast.success("Database e role criadas com privilégios CTc."); } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível criar a database."); } finally { setCreating(false); } };
+  const checks = value ? [{ label: "Role encontrada", ok: value.roleExists }, { label: "CONNECT", ok: value.canConnect }, { label: "CREATE", ok: value.canCreate }, { label: "TEMPORARY", ok: value.canTemporary }] : [];
+  return <><Card><CardHeader><CardTitle>Database de destino</CardTitle><CardDescription>Selecione uma database existente ou crie uma com a role obrigatória.</CardDescription></CardHeader><CardContent><div className="flex gap-2"><select className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" disabled={!connection || locked || loading} value={value?.name || ""} onChange={(event) => void selectDatabase(event.target.value)}><option value="">Selecione uma database</option>{databases.map((database) => <option key={database}>{database}</option>)}</select><Button variant="outline" size="icon" onClick={() => void load()} disabled={!connection || locked || loading} aria-label="Atualizar databases">{loading ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" /> : <RefreshCw className="size-4" />}</Button><Button variant="outline" size="icon" onClick={() => setCreateOpen(true)} disabled={!connection || locked} aria-label="Criar database"><Plus className="size-4" /></Button></div>
+    {value && <div className="mt-4 rounded-md bg-muted p-4"><div className="grid gap-1 sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Database</p><p className="font-medium">{value.name}</p></div><div><p className="text-xs text-muted-foreground">Role esperada</p><p className="break-all font-mono text-xs">{value.expectedRole}</p></div></div><div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">{checks.map((check) => <span key={check.label} className={`inline-flex items-center gap-1 text-xs font-medium ${check.ok ? "text-success" : "text-warning"}`}>{check.ok ? <Check className="size-3.5" /> : <AlertTriangle className="size-3.5" />}{check.label}</span>)}</div>{checks.some((check) => !check.ok) && <p className="mt-3 text-xs text-warning">As permissões existentes não serão alteradas sem confirmação explícita.</p>}</div>}
+  </CardContent></Card>
+  <Dialog open={createOpen} onOpenChange={setCreateOpen} title="Criar database" description="A role é calculada automaticamente e não pode ser alterada."><div><Label htmlFor="database-name">Nome da database</Label><Input id="database-name" autoFocus value={databaseName} onChange={(event) => setDatabaseName(event.target.value)} placeholder="EMPRESA_TESTE" disabled={creating} /><div className="my-4 rounded-md bg-muted p-4 text-sm"><dl className="space-y-2"><div><dt className="text-muted-foreground">Database</dt><dd className="font-medium">{databaseName || "—"}</dd></div><div><dt className="text-muted-foreground">Role</dt><dd className="break-all font-mono text-xs">{databaseName ? expectedRole(databaseName) : "—"}</dd></div><div><dt className="text-muted-foreground">Privilégios</dt><dd>CREATE · TEMPORARY · CONNECT</dd></div></dl></div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setCreateOpen(false)} disabled={creating}>Cancelar</Button><Button onClick={() => void createDatabase()} disabled={creating || !databaseName}>{creating && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />}Criar database</Button></div></div></Dialog></>;
+}
