@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { DatabaseBackup, FireExtinguisher, History, Home, Menu, Moon, Settings, Sun, X } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/use-theme";
+import { isTauri } from "@/services/tauri";
 
 const navigation = [
   { to: "/", label: "Início", icon: Home },
@@ -16,7 +18,11 @@ const navigation = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [version, setVersion] = useState("0.1.0");
   const { resolvedTheme, setTheme } = useTheme();
+  useEffect(() => {
+    if (isTauri()) void getVersion().then(setVersion).catch(() => undefined);
+  }, []);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Button variant="outline" size="icon" className="fixed left-4 top-4 z-40 md:hidden" onClick={() => setOpen(true)} aria-label="Abrir menu"><Menu className="size-4" /></Button>
@@ -33,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Button variant="ghost" className="w-full justify-start" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} aria-label={`Ativar tema ${resolvedTheme === "dark" ? "claro" : "escuro"}`}>
             {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}{resolvedTheme === "dark" ? "Tema claro" : "Tema escuro"}
           </Button>
-          <p className="mt-2 px-3 text-xs text-muted-foreground">Versão 0.1.0</p>
+          <p className="mt-2 px-3 text-xs text-muted-foreground">Versão {version}</p>
         </div>
       </aside>
       <main className="min-h-screen md:pl-60"><div className="mx-auto max-w-[1440px] px-4 pb-10 pt-20 md:p-6 lg:p-8">{children}</div></main>

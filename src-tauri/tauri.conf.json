@@ -24,10 +24,22 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis", "msi"],
     "shortDescription": "Restauração segura de bancos de dados",
     "longDescription": "Ferramenta desktop para restauração PostgreSQL, Firebird e Nasajon.",
     "windows": { "nsis": { "installMode": "currentUser" } },
     "icon": []
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaW5pIHB1YmxpYyBrZXk6IEI1Njg5RTdCNzc1RkMyNUIKUldSYndsOTNlNTVvdFF3RW1qNEZ5dmdrVmFEZUtDREpsZTVCUDF6RWhpSHcrdHgrS0FzVXczTnIK",
+      "endpoints": [
+        "https://github.com/galaxyhf/DBRestore/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

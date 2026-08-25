@@ -80,6 +80,33 @@ npm run tauri:build
 
 Os instaladores NSIS/MSI ficam em `src-tauri/target/release/bundle/`. O build nativo do macOS/Linux não gera um instalador Windows; use o runner `windows-latest` incluído em `.github/workflows/release.yml`.
 
+## Publicação e atualização automática
+
+O aplicativo consulta, na inicialização, o manifesto assinado publicado em:
+
+```text
+https://github.com/galaxyhf/DBRestore/releases/latest/download/latest.json
+```
+
+Quando encontra uma versão mais recente, o DBRestore bloqueia temporariamente a interface, baixa o instalador assinado, instala em modo passivo e reinicia. Se a rede estiver indisponível, a versão instalada continua utilizável e permite tentar novamente.
+
+Antes do primeiro release, crie no repositório GitHub o secret `TAURI_SIGNING_PRIVATE_KEY` com o conteúdo do arquivo local ignorado pelo Git:
+
+```text
+.tauri/dbrestore.key
+```
+
+Não publique, versione ou perca essa chave. Sem ela, novas versões não poderão atualizar instalações existentes que confiam na chave pública atual.
+
+Para publicar, crie uma tag SemVer. O workflow sincroniza automaticamente a versão do frontend, Tauri e Cargo, valida o projeto, produz `.exe`/`.msi`, gera `latest.json` e publica a GitHub Release:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Somente instalações feitas a partir da primeira versão que contém o updater receberão atualizações automáticas. Executáveis anteriores precisam ser instalados novamente uma vez.
+
 ## Funcionamento do PostgreSQL
 
 1. Conecte ao servidor PostgreSQL.
